@@ -1911,14 +1911,18 @@ test('order refreshes positions once and recalculates stock and option close act
 
 test('order recovery is bounded and excludes broker capacity, locate, and tick restrictions', async () => {
   const utils = loadUtils();
-  const existingBuyOrders = 'Order failed. Reason: Boxed positions are not permitted. You have existing orders to buy.';
+  const existingBuyOrders = 'Order failed. Reason: Boxed positions are not permitted. There are existing orders to buy.';
+  const existingSellOrders = existingBuyOrders.replace('to buy', 'to sell');
   const staleFailure = { Error: 'FAILED', Message: 'You are long 0 shares!' };
   const responses = [
     { Orders: [{ Error: 'FAILED', Message: 'Order failed. Reason: Existing working orders use all available closing capacity.' }] },
     { Orders: [{ Error: 'FAILED', Message: 'Order failed. Reason: You are long 200 shares with 200 remaining on sell orders!' }] },
     { Errors: [{ Message: 'Order failed. Reason: You are short 200 shares with 200 remaining on buy orders!' }] },
     { Orders: [{ Error: 'FAILED', Message: existingBuyOrders }] },
-    { Errors: [{ Message: existingBuyOrders.replace('to buy', 'to sell') }] },
+    { Errors: [{ Message: existingSellOrders }] },
+    { Error: 'FAILED', Message: existingBuyOrders, Orders: [staleFailure] },
+    { Error: 'FAILED', Message: existingSellOrders, Errors: [staleFailure] },
+    { Error: 'UNKNOWN', Message: 'Unexpected broker response', Errors: [staleFailure] },
     { Orders: [{ OrderID: 'O1', Message: 'Order sent' }, staleFailure], Errors: [staleFailure] },
     { Orders: [{ Error: 'FAILED', Message: 'SL0350 Security not easy to borrow. Short Locate is required.' }] },
     { Orders: [{ Error: 'FAILED', Message: 'Order failed. Reason: Invalid price increment.' }] },

@@ -62,6 +62,12 @@
     const orders = response?.Orders ?? [];
     const errors = response?.Errors ?? [];
     if (!Array.isArray(orders) || !Array.isArray(errors) || orders.length + errors.length === 0) return response;
+    if (
+      (Object.hasOwn(response, 'Error') || Object.hasOwn(response, 'Message')) &&
+      (response.Error !== 'FAILED' || !isConflict(response.Message))
+    ) {
+      return response;
+    }
 
     const mismatch =
       orders.every((order) => order?.Error === 'FAILED' && isConflict(order.Message)) &&
