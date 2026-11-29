@@ -1911,10 +1911,19 @@ test('order refreshes positions once and recalculates stock and option close act
 
 test('order recovery is bounded and excludes broker capacity, locate, and tick restrictions', async () => {
   const utils = loadUtils();
+  const existingBuyOrders = 'Order failed. Reason: Boxed positions are not permitted. There are existing orders to buy.';
+  const existingSellOrders = existingBuyOrders.replace('to buy', 'to sell');
+  const staleFailure = { Error: 'FAILED', Message: 'You are long 0 shares!' };
   const responses = [
     { Orders: [{ Error: 'FAILED', Message: 'Order failed. Reason: Existing working orders use all available closing capacity.' }] },
     { Orders: [{ Error: 'FAILED', Message: 'Order failed. Reason: You are long 200 shares with 200 remaining on sell orders!' }] },
     { Errors: [{ Message: 'Order failed. Reason: You are short 200 shares with 200 remaining on buy orders!' }] },
+    { Orders: [{ Error: 'FAILED', Message: existingBuyOrders }] },
+    { Errors: [{ Message: existingSellOrders }] },
+    { Error: 'FAILED', Message: existingBuyOrders, Orders: [staleFailure] },
+    { Error: 'FAILED', Message: existingSellOrders, Errors: [staleFailure] },
+    { Error: 'UNKNOWN', Message: 'Unexpected broker response', Errors: [staleFailure] },
+    { Orders: [{ OrderID: 'O1', Message: 'Order sent' }, staleFailure], Errors: [staleFailure] },
     { Orders: [{ Error: 'FAILED', Message: 'SL0350 Security not easy to borrow. Short Locate is required.' }] },
     { Orders: [{ Error: 'FAILED', Message: 'Order failed. Reason: Invalid price increment.' }] },
   ];
@@ -1936,7 +1945,7 @@ test('order recovery is bounded and excludes broker capacity, locate, and tick r
       api: { account: { positions: async () => refreshes++ } },
     });
 
-    await order.method({
+    const result = await order.method({
       contract: { account: 'A1', live: true },
       instrument: { symbol: 'MSFT', type: 'STK' },
       qty: -1,
@@ -1945,6 +1954,7 @@ test('order recovery is bounded and excludes broker capacity, locate, and tick r
 
     assert.equal(calls, 1);
     assert.equal(refreshes, 0);
+    assert.equal(result, response);
   }
 
   let calls = 0;
@@ -1956,7 +1966,7 @@ test('order recovery is bounded and excludes broker capacity, locate, and tick r
       ts: {
         placeorder: async () => {
           calls++;
-          return { Orders: [{ Error: 'FAILED', Message: 'You are long 0 shares!' }] };
+          return { Orders: [staleFailure] };
         },
       },
     },
