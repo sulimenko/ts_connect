@@ -53,17 +53,25 @@
     const isConflict = (message) => {
       if (typeof message !== 'string') return false;
       const value = message.toLowerCase();
-      if (/remaining on (?:buy|sell) orders?/.test(value)) return false;
+      if (/\bexisting orders to (?:buy|sell)\b|remaining on (?:buy|sell) orders?/.test(value)) return false;
       if (/working orders?|closing capacity|short locate|easy to borrow|sl0350|price increment/.test(value)) return false;
       const mismatch =
         /boxed position|to close (?:a )?(?:long|short) position|order failed\. reason: you are (?:already )?(?:long|short)\b/;
       return mismatch.test(value) || /you are (?:long|short) 0 shares?\b/.test(value);
     };
-    const orders = Array.isArray(response?.Orders) ? response.Orders : [];
-    const errors = Array.isArray(response?.Errors) ? response.Errors : [];
+    const orders = response?.Orders ?? [];
+    const errors = response?.Errors ?? [];
+    if (!Array.isArray(orders) || !Array.isArray(errors) || orders.length + errors.length === 0) return response;
+    if (
+      (Object.hasOwn(response, 'Error') || Object.hasOwn(response, 'Message')) &&
+      (response.Error !== 'FAILED' || !isConflict(response.Message))
+    ) {
+      return response;
+    }
+
     const mismatch =
-      orders.some((order) => order?.Error === 'FAILED' && isConflict(order?.Message)) ||
-      errors.some((error) => {
+      orders.every((order) => order?.Error === 'FAILED' && isConflict(order.Message)) &&
+      errors.every((error) => {
         const message = typeof error === 'string' ? error : error?.Message || error?.message;
         return isConflict(message);
       });
