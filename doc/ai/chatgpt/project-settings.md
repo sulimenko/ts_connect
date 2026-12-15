@@ -1,20 +1,21 @@
-# ts_connect — настройки проекта v8.3
+# TradeStation / ts_connect — настройки проекта
 
-Repository: `sulimenko/ts_connect`.
-Base: `develop`. Queue: `ai-task-queue`. Runtime: `node24`.
-Local runner: `~/.ai-pipeline/`; profile: `projects/<repo-key>/env.sh`.
+Репозиторий: sulimenko/ts_connect.
+Основная ветка: develop.
+Среда исполнения: Node.js по .nvmrc (24).
+Рабочая установка: ~/.ai-pipeline.
+Версию, модель и параметры брать из действующей установки.
+Процесс — AGENTS.md и ~/.ai-pipeline/GPTCHAT_PROTOCOL.md;
+тестирование — ~/.ai-pipeline/TESTING_POLICY.md.
+Контракт и Review — по примерам ~/.ai-pipeline/examples/.
+Исторические инструкции не определяют действующую очередь.
 
-## Начальные проверки
+## Проверки и источники проекта
 
-    npm run lint
-    npm run types
-
-Команды конкретной задачи выводить из актуального package/composer и code path. Не запускать весь npm test автоматически, если он содержит заранее известные несовместимые expectations или внешние side effects. Существующий project-checks.sh сохранён миграцией; его реальные действия нужно учитывать при выборе команды.
-
-## Архитектура
-
-`doc/ai/project-invariants.md` сохраняет проектные разделы прежнего AGENTS.md; проверьте diff миграции. Остальная модульная и продуктовая документация не переписывается.
-
-## Shared policy
-
-`ai-task-queue:doc/pipeline/v8.3.0/`. Implementation без изменения тестов → runtime observations → checkpoint/Draft PR → ручное принятие → отдельный test-only follow-up. Новые задачи имеют версию 8.3.0 и явное разрешение пользователя.
+BASE_BRANCH=develop CHECK_MODE=default bash doc/ai/project-checks.sh:
+default/test — npm test, lint — npm run lint, types — npm run types,
+full — lint + types + test. Сначала проверять состав scripts и
+отсутствие production side effects. Дополнительные проверки по scope.
+Источники: AGENTS.md, doc/ai/project-invariants.md, doc/blueprint.md,
+doc/openapi_20260411.md, официальный совместимый контракт TradeStation/Impress
+и фактический код. Docker и production mutations не запускать автоматически.

@@ -1,41 +1,54 @@
-# ts_connect — AI Pipeline v8.3
+# TradeStation / ts_connect — правила проекта
 
-Репозиторий: `sulimenko/ts_connect`. Язык задач, объяснений, архитектурных отчётов и review — русский.
+Репозиторий: sulimenko/ts_connect. Основная ветка: develop. Среда: Node.js по .nvmrc.
+Язык задач, архитектуры, Review и документации — русский.
 
-## Источники и приоритет
+## Рабочий процесс
 
-Явная инструкция пользователя → согласованный контракт → этот файл → `doc/ai/project-invariants.md` и project settings → shared policy.
-Перед новой работой читать этот файл, `doc/ai/chatgpt/project-settings.md`, соответствующие инструкции роли и релевантную архитектуру проекта. Не переносить архитектурные правила из другого проекта.
+Единственная рабочая установка AI Pipeline — ~/.ai-pipeline.
+CLI: ~/.ai-pipeline/bin/ai-pipeline. Актуальные правила: PROJECT_CHAT.md,
+GPTCHAT_PROTOCOL.md, TESTING_POLICY.md, WORKSPACE_POLICY.md и examples/
+в этом каталоге. Модель, reasoning и версия определяются по действующему
+config.toml и ai-pipeline version, а не по документации репозитория.
+На дату актуализации — v9.0.0.
 
-Shared policy: ветка `ai-task-queue`, каталог `doc/pipeline/v8.3.0/`. Читать `contract-schema.md`, `worker-rules.md`, `verification-policy.md`, `router-policy.md` и подходящий шаблон. Старые v8.2 контракты не исполняются автоматически.
+ChatGPT через RDC — архитектор и независимый Reviewer; Codex через serve —
+исполнитель. Pipeline управляет Git, проверками, commit, push и Draft PR.
+Перед задачей изучить проектные инварианты, настройки и затронутый код.
+Согласовать минимальный конечный результат, точные файлы и критерии.
+Новые контракты — examples/architecture.example.json: intent_lock_version=2,
+AC-N и точные allowed_files. APPROVE только после явного согласия.
+После постановки дочерней задачи сообщить ID и завершить ход.
+CONTINUATION, REPLAN, REPAIR, PASS — по актуальному протоколу, с проверкой
+точного SHA и доказательствами по критериям. Не подменять конечный результат
+промежуточным этапом; не расширять задачу без доказанной необходимости.
+Состояние и доказательства: state.sqlite3, runs/T-XXX/ и artifacts/ в
+рабочей установке. Исторические очереди не используются для новых задач.
+Один пишущий исполнитель на репозиторий, основной checkout.
+Не делать автоматический reset/stash/clean, force-push, merge/deploy.
+Если runner недоступен, сообщить блокер, не подменять процесс.
 
-## Роли и цикл
+## Архитектура и инварианты
 
-ChatGPT — владелец бизнес-цели, окончательного ТЗ и Final Review. Локальный Technical Architect — один исследовательский проход и единый handoff со всеми рекомендациями, а не критик на каждом повторе. Исполнители: Codex GPT-6 Astra low/medium либо Kimi K3. Runner владеет Git, очередью, командами и отчётами; агент не управляет Git.
-
-Цикл: цель → Technical Architect при необходимости → отчёт пользователем в ChatGPT → окончательный draft → явное разрешение пользователя → implementation → автоматические наблюдения → checkpoint/Draft PR → ручная проверка → явное принятие конкретной реализации → отдельная test-only задача → Final Review → решение пользователя о merge.
-
-## Git
-
-Base: `develop`. Queue: `ai-task-queue`. Work: `ai/T-XXX-*`. Контракт: `version: 8.3.0`.
-Staging только `git add -A` без списка файлов; guards до и после staging. Посторонние изменения блокируют commit, а не включаются молча. Нельзя force-push, автоматический reset --hard или git clean. Очередь не сливается в production-ветку.
-
-## Тесты и принятие
-
-В implementation нельзя создавать/изменять regression tests, fixtures или test setup, включая скрытый test harness в другой папке. Существующие релевантные проверки можно запускать без изменения. Заранее известные устаревшие expectations перечисляются как deferred; неизвестное падение не считается устаревшим автоматически.
-
-Test-only допускается только по acceptance-записи с ручными результатами и отдельным разрешением тестов. Принятие фиксирует SHA, revision и contract hash. Изменение только разрешённых тестов не отменяет принятие production; изменение защищённых файлов — отменяет. Test Author не исправляет production и не ослабляет assertions.
+Следовать doc/ai/project-invariants.md, doc/blueprint.md,
+doc/openapi_20260411.md, действующим контрактам TradeStation/Impress
+и фактическому коду. Сохранять границы API/domain/lib, OAuth lifecycle,
+single-flight, multiplex subscriptions, stable streamKey, обработку
+GoAway/INVALID SYMBOL и lib.utils для символов.
+Не переносить решения из другого проекта без доказанной необходимости.
 
 ## Runtime и проверка
 
-Runtime профиля: `node24`. Machine-specific bootstrap: `~/.ai-pipeline/projects/<repo-key>/env.sh`.
+Runtime: Node.js по .nvmrc (24). Проверки — doc/ai/project-checks.sh и актуальные package.json scripts.
 Docker не проверяется и не запускается автоматически. SQL только минимальный SELECT/неисполняющий EXPLAIN через подтверждённые readonly-права, с лимитами. Сложные сценарии и миграции пользователь выполняет вручную по согласованным командам. Успешный CLI, ноль выполненных тестов или пустая очередь не доказывают бизнес-корректность.
 
 ## Безопасность и сохранение работы
 
-Scope задаётся явно. Без разрешения нельзя менять secrets, credentials, зависимости/lockfiles, runtime/production config, схемы и несвязанный код. Raw-логи/DB-данные не публикуются автоматически. Один executor на репозиторий; другой компьютер не перехватывает зависший claim автоматически.
+Scope задаётся явно. Без разрешения нельзя менять secrets, credentials, зависимости/lockfiles, runtime/production config, схемы и несвязанный код. Raw-логи/DB-данные не публикуются автоматически. Один пишущий исполнитель на репозиторий; другой компьютер не перехватывает зависшее исполнение автоматически.
 
-## Evidence
+## Доказательства и Review
 
-Локально: `~/.ai-pipeline/runs/`. Shared handoff/receipts: `ai-task-queue:doc/tasks/evidence/`. Architecture: `doc/tasks/research/`. Acceptance: `doc/tasks/acceptance/`.
-Review проверяет exact remote head, контракт, scope, фактические автоматические результаты, ручные результаты и оставшиеся ограничения. Ответ: `Merge ready` либо `Blocked` с конкретной причиной. Не делать заявление о проверках, которых не было.
+Проверять точный candidate SHA, исходный результат, фактический diff,
+автоматические и ручные результаты. Merge ready / Blocked с причиной.
+Не заявлять о проверках, которых не было. Новый PASS/REPAIR — по
+каноническому протоколу, без обязательной отдельной стадии тестов.
