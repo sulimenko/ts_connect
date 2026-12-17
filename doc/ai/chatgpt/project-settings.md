@@ -13,8 +13,8 @@
 ## Проверки и источники проекта
 
 BASE_BRANCH=develop CHECK_MODE=default bash doc/ai/project-checks.sh:
-default/test — npm test, lint — npm run lint, types — npm run types,
-full — lint + types + test. Сначала проверять состав scripts и
+default — npm run lint + npm run types; test/full — npm test (уже включает lint и types).
+Обычная задача CODE ONLY, без полного suite по умолчанию. Сначала проверять состав scripts и
 отсутствие production side effects. Дополнительные проверки по scope.
 Источники: AGENTS.md, doc/ai/project-invariants.md, doc/blueprint.md,
 doc/openapi_20260411.md, официальный совместимый контракт TradeStation/Impress

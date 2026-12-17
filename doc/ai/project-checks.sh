@@ -12,14 +12,11 @@ fi
 git diff --check "$BASE_BRANCH"...HEAD
 
 case "$CHECK_MODE" in
-  default|test) npm test ;;
+  default) npm run lint; npm run types ;;
+  test) npm test ;;
   lint) npm run lint ;;
   types) npm run types ;;
-  full)
-    npm run lint
-    npm run types
-    npm test
-    ;;
+  full) npm test ;;  # package.json test already runs lint and types.
   *)
     echo "ERROR: unknown CHECK_MODE=$CHECK_MODE" >&2
     exit 1
